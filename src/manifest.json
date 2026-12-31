@@ -1,0 +1,47 @@
+{
+    "version": "1",
+    "information": {
+        "name": "mikrotik-verze",
+        "displayName": "MikroTik verze",
+        "description": "Čte verzi RouterOS přímo z MikroTiků (API, port 8728) a zapisuje ji k zařízení do pole Custom OS name.",
+        "url": "https://www.jablonka.cz",
+        "version": "1.0.1",
+        "unmsVersionCompliancy": {
+            "min": "2.1.0",
+            "max": null
+        },
+        "author": "jablonka.cz"
+    },
+    "configuration": [
+        {
+            "key": "nmsToken",
+            "label": "NMS API token",
+            "description": "Token uživatele s rolí Admin. Vlastní token jen pro tento plugin.",
+            "required": 1
+        },
+        {
+            "key": "uzivatel",
+            "label": "Uživatel na MikroTiku",
+            "description": "Účet jen pro čtení, např. prom-ro. Nikdy admin: heslo je tu vidět všem správcům UISP.",
+            "required": 1
+        },
+        {
+            "key": "heslo",
+            "label": "Heslo na MikroTiku",
+            "required": 1
+        },
+        {
+            "key": "jenIp",
+            "label": "Jen tyto IP",
+            "description": "Pro vyzkoušení, nebo pro nový pokus u zařízení, které přihlášení odmítlo. IP oddělené čárkou. Prázdné = všechna cizí zařízení v UISP.",
+            "required": 0
+        },
+        {
+            "key": "zapisovat",
+            "label": "Zapisovat do UISP",
+            "description": "Nezaškrtnuto = jen přečíst verze a vypsat je do logu.",
+            "required": 0,
+            "type": "checkbox"
+        }
+    ]
+}
