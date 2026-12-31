@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 [ "${1:-}" = uvnitr ] || exec unshare -rn "$0" uvnitr
 ip link set lo up
-for i in 1 2 3 4 5 6; do ip addr add 10.99.0.$i/32 dev lo; done
+for i in 1 2 3 4 5 6 7; do ip addr add 10.99.0.$i/32 dev lo; done
 T=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
 cp src/main.php "$T"; mkdir "$T/data"
 echo '{"unmsLocalUrl":"http://10.99.0.1:8081/nms/"}' > "$T/ucrm.json"
@@ -23,8 +23,9 @@ class H(BaseHTTPRequestHandler):
         if self.path == '/vysledek': return self.out(200, {'zarizeni': D, 'put': PUT, 'login': LOGIN})
         if not self.ok(): return self.out(401, {})
         if self.path.endswith('/devices'):
-            l = [{'identification': {'id': k, 'type': 'blackBox'}, 'ipAddress': v['ipAddress'] + '/24'} for k, v in D.items()]
-            return self.out(200, l + [{'identification': {'id': 'ubnt', 'type': 'airMax'}, 'ipAddress': '10.99.0.2'}, {'identification': {'id': 'ven', 'type': 'blackBox'}, 'ipAddress': '8.8.8.8'}])
+            l = [{'identification': {'id': k, 'type': 'blackBox', 'authorized': True, 'name': 'h', 'hostname': 'h'}, 'ipAddress': v['ipAddress'] + '/24'} for k, v in D.items()]
+            l += [{'identification': {'id': 'id6', 'type': 'blackBox', 'authorized': a, 'name': n, 'hostname': 'h'}, 'ipAddress': '10.99.0.7'} for a, n in [(False, 'h'), (True, 'vlastní')]]
+            return self.out(200, l + [{'identification': {'id': 'ubnt', 'type': 'airMax'}, 'ipAddress': '10.99.0.2'}, {'identification': {'id': 'ven', 'type': 'blackBox', 'authorized': True, 'name': 'h', 'hostname': 'h'}, 'ipAddress': '8.8.8.8'}])
         self.out(200, D[self.path.split('/')[-2]])
     def do_PUT(self):
         if not self.ok(): return self.out(401, {})
@@ -49,7 +50,7 @@ class R(socketserver.StreamRequestHandler):
         self.wfile.write(veta('!done')); assert self.cti()[0] == '/system/resource/print'
         self.wfile.write(veta('!re', '=version=7.24.5 (stable)', '=x=' + 'y' * 300) + veta('!done'))
 class S(socketserver.ThreadingTCPServer): allow_reuse_address = True; daemon_threads = True
-for i in (2, 3, 4, 5): threading.Thread(target=S((f'10.99.0.{i}', 8728), R).serve_forever, daemon=True).start()   # .6 API nemá
+for i in (2, 3, 4, 5, 7): threading.Thread(target=S((f'10.99.0.{i}', 8728), R).serve_forever, daemon=True).start()   # .6 API nemá
 ThreadingHTTPServer(('10.99.0.1', 8081), H).serve_forever()
 EOF
 python3 "$T/napodobeni.py" & sleep 1
@@ -64,4 +65,5 @@ over "all(v['note']=='pozn' and v['snmpCommunity']=='x' and v['pingEnabled'] is 
 over "r['login'].count('10.99.0.5')==1" 'kdo přihlášení odmítl, tomu se heslo znovu neposílá'
 nastav tok 1 10.99.0.5;    php "$T/main.php"; over "r['login'].count('10.99.0.5')==2" 'výslovně zadaná IP se zkusí znovu'
 nastav tok 1 '';           php "$T/main.php"; over "r['login'].count('10.99.0.5')==2 and r['login'].count('10.99.0.2')>=3" 'a pak zase přeskočí, ostatní čte dál'
+over "'10.99.0.7' not in r['login'] and 'id6' not in r['put']" 'neschválené a s vlastním názvem přeskočí'
 cat "$T/data/plugin.log"

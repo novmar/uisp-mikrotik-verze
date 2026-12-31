@@ -5,7 +5,7 @@
         "displayName": "MikroTik verze",
         "description": "Čte verzi RouterOS přímo z MikroTiků (API, port 8728) a zapisuje ji k zařízení do pole Custom OS name.",
         "url": "https://www.jablonka.cz",
-        "version": "1.0.1",
+        "version": "1.0.2",
         "unmsVersionCompliancy": {
             "min": "2.1.0",
             "max": null

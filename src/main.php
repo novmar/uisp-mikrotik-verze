@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Verze RouterOS z MikroTiků -> pole "Custom OS name" (systemName) u cizích zařízení v UISP.
-// Na MikroTicích jen čte (/system/resource/print). V UISP mění jen systemName.
+// Na MikroTicích jen čte (/system/resource/print). V UISP mění systemName; vedlejší účinky zápisu viz README.
 
 const PORT = 8728;
 const LIMIT_S = 5;
@@ -182,9 +182,16 @@ function beh(): void
         $ip = explode('/', $d['ipAddress'] ?? '')[0];
         // heslo se posílá jen do vnitřní sítě
         $vnitrni = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE);
-        if (($d['identification']['type'] ?? '') === 'blackBox' && $vnitrni && (! $jen || in_array($ip, $jen, true))) {
-            $zarizeni[$ip][] = $d['identification']['id'];
+        $i = $d['identification'];
+        if (($i['type'] ?? '') !== 'blackBox' || ! $vnitrni || ($jen && ! in_array($ip, $jen, true))) {
+            continue;
         }
+        // Zápis nahrazuje celý záznam: neschválené zařízení by schválil a vlastní název (UISP ho v config nevrací) smazal.
+        if (! ($i['authorized'] ?? false) || ($i['name'] ?? null) !== ($i['hostname'] ?? null)) {
+            zapisLog("$ip: přeskočeno, neschválené nebo s vlastním názvem v UISP");
+            continue;
+        }
+        $zarizeni[$ip][] = $i['id'];
     }
     // Kdo přihlášení odmítl, tomu se heslo znovu neposílá (cizí správa, omezení na jinou adresu).
     // Nový pokus až po změně přihlašovacích údajů, nebo když je IP v "Jen tyto IP".

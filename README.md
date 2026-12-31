@@ -4,7 +4,10 @@ UISP u cizích zařízení nezná verzi firmwaru. Plugin ji přečte přímo z M
 a zapíše k zařízení do pole **Custom OS name**, např. `RouterOS 7.24.5`.
 
 - Na MikroTicích jen čte (`/system/resource/print`), funguje na RouterOS 6.43 a novějším.
-- V UISP mění jen to jedno pole. Ručně vyplněný název nepřepíše.
+- V UISP nastaví jen to jedno pole. Ručně vyplněný OS nepřepíše.
+- Zápis jde stejnou cestou jako ruční úprava cizího zařízení v UISP (`PUT /devices/blackboxes/{id}/config`), a ta má
+  vedlejší účinky: při prvním zápisu UISP přečísluje rozhraní od nuly (spoje se posunou s nimi), posune datum vytvoření
+  a vypne příznak `canUpgrade`. Neschválená zařízení a zařízení s vlastním názvem plugin proto přeskakuje.
 - Kdo přihlášení odmítne, tomu se heslo znovu neposílá. Nový pokus nastane po změně přihlašovacích údajů,
   nebo když je IP uvedená v „Jen tyto IP“.
 - Verze je v UISP jen text: na zastaralou neupozorní a aktualizaci nenabídne.
